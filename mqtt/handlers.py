@@ -37,6 +37,8 @@ class CommandHandler:
                 self._handle_update_config(message.reqId, params)
             elif cmd_name == "get_status":
                 self._handle_get_status(message.reqId, params)
+            elif cmd_name == "trigger_alarm":
+                self._handle_trigger_alarm(message.reqId, params)
             else:
                 logger.warning(f"Unknown command '{cmd_name}'")
                 self._send_error(message.reqId, "UNKNOWN_COMMAND", f"Command '{cmd_name}' not recognized")
@@ -77,10 +79,18 @@ class CommandHandler:
         }
         
         resp_msg = build_info_response(client_id=self.client_id, system_info=sys_info)
-        # Note: We can reuse the reqId in the response payload or use build_info_response 
-        # For full traceability, we could modify protocol.py to accept original_req_id
-        # but here we just publish the info_response.
         self.publisher.publish(f"{self.response_topic}/info", resp_msg)
+
+    def _handle_trigger_alarm(self, req_id: str, params: dict):
+        """Action performed by the Raspberry Pi when Server AI detects an intruder."""
+        duration = params.get("duration_seconds", 5)
+        
+        # Yahan par aapka physical buzzer ya light on karne ka code aayega!
+        logger.warning(f"🔔🔔 PI ALARM TRIGGERED FOR {duration} SECONDS! 🔔🔔")
+        
+        # Acknowledge the server
+        ack_msg = build_ack(original_req_id=req_id, status="alarm_sounding")
+        self.publisher.publish(f"{self.response_topic}/ack", ack_msg)
 
     def _send_error(self, req_id: str, code: str, msg: str):
         """Helper to send an error message back to the server."""
